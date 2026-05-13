@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Teacher Login</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell">
+    <div class="topbar">
+      <div class="brand">
+        <h2>Teacher Access</h2>
+        <small>Teacher authentication is now mapped directly to the seeded database credentials.</small>
+      </div>
+      <a class="btn btn-secondary" href="index.html">Back to Home</a>
+    </div>
+
+    <section class="content-grid">
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <span class="eyebrow">Teacher Login</span>
+            <h2 style="margin-top: 12px;">Open the upload dashboard</h2>
+            <p class="panel-copy">Successful login stores a teacher session and sends you to the dashboard summary and CSV upload panel.</p>
+          </div>
+        </div>
+
+        <form id="teacherForm">
+          <label class="label" for="name">Teacher Name</label>
+          <input class="field" id="name" name="name" placeholder="Anitha" required>
+
+          <label class="label" for="password" style="margin-top: 16px;">Password</label>
+          <input class="field" id="password" name="password" type="password" placeholder="Enter password" required>
+
+          <div class="panel-actions" style="margin-top: 20px;">
+            <button class="btn btn-primary" type="submit">Login to Dashboard</button>
+          </div>
+          <div id="teacherStatus" class="status"></div>
+        </form>
+      </article>
+
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <span class="eyebrow">Teacher Access</span>
+            <h2 style="margin-top: 12px;">Dashboard access notes</h2>
+            <p class="panel-copy">Use your assigned teacher account credentials to open the upload and summary dashboard.</p>
+          </div>
+        </div>
+        <div class="credential-list">
+          <div class="credential-item">
+            <strong>Step 1</strong>
+            <p class="muted">Enter your teacher name exactly as stored in the institution system.</p>
+          </div>
+          <div class="credential-item">
+            <strong>Step 2</strong>
+            <p class="muted">Enter your password and sign in to continue to the protected dashboard.</p>
+          </div>
+          <div class="credential-item">
+            <strong>Step 3</strong>
+            <p class="muted">After login, CSV uploads and summary metrics are available only inside the teacher flow.</p>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    document.getElementById("teacherForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      showStatus("teacherStatus", "Checking teacher credentials...");
+
+      const name = document.getElementById("name").value.trim();
+      const password = document.getElementById("password").value;
+
+      try {
+        const data = await postJson("/api/auth/teacher-login", { name, password });
+        saveSession({ role: "teacher", name: data.user.name });
+        showStatus("teacherStatus", "Login successful. Opening dashboard...", "success");
+        window.location.href = data.redirectTo;
+      } catch (error) {
+        showStatus("teacherStatus", error.message, "error");
+      }
+    });
+  </script>
+</body>
+</html>

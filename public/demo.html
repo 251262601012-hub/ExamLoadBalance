@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Demo Credentials</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell">
+    <div class="topbar">
+      <div class="brand">
+        <h2>Demo Credentials</h2>
+        <small>Use this page only for local project testing and seeded database verification.</small>
+      </div>
+      <div class="panel-actions">
+        <a class="btn btn-secondary" href="index.html">Back to Home</a>
+        <a class="btn btn-secondary" href="teacher.html">Teacher Login</a>
+        <a class="btn btn-secondary" href="student.html">Student Login</a>
+      </div>
+    </div>
+
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <span class="eyebrow">Restricted Demo View</span>
+          <h2 style="margin-top: 12px;">Seeded database credentials</h2>
+          <p class="panel-copy">This keeps test credentials out of the normal user flow while still making project setup easy for local development.</p>
+        </div>
+      </div>
+      <div class="credential-grid" id="credentials">
+        <div class="credential-card">
+          <strong>Loading...</strong>
+          <p class="muted" style="margin-top: 8px;">Reading demo credentials from the database.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    async function loadCredentials() {
+      const container = document.getElementById("credentials");
+
+      try {
+        const response = await fetch("/api/demo-credentials");
+        const data = await response.json();
+
+        container.innerHTML = `
+          <article class="credential-card">
+            <h3>Teachers</h3>
+            <div class="credential-list">
+              ${data.teachers.map((teacher) => `
+                <div class="credential-item">
+                  <strong>${teacher.name}</strong>
+                  <p class="muted">Password: ${teacher.password}</p>
+                </div>
+              `).join("")}
+            </div>
+          </article>
+          <article class="credential-card">
+            <h3>Students</h3>
+            <div class="credential-list">
+              ${data.students.map((student) => `
+                <div class="credential-item">
+                  <strong>${student.name}</strong>
+                  <p class="muted">RRN: ${student.rrn}</p>
+                  <p class="muted">DOB: ${student.dob}</p>
+                </div>
+              `).join("")}
+            </div>
+          </article>
+          <article class="credential-card">
+            <h3>Usage Notes</h3>
+            <div class="credential-list">
+              <div class="credential-item">
+                <strong>Local testing only</strong>
+                <p class="muted">Keep this page out of the regular user journey if you deploy the project more broadly.</p>
+              </div>
+              <div class="credential-item">
+                <strong>Quick reset</strong>
+                <p class="muted">Run \`npm run init-db\` to restore these seeded demo accounts and mark records.</p>
+              </div>
+            </div>
+          </article>
+        `;
+      } catch (error) {
+        container.innerHTML = `
+          <article class="credential-card">
+            <strong>Unable to load credentials</strong>
+            <p class="muted" style="margin-top: 8px;">Run \`npm run init-db\` and refresh this page.</p>
+          </article>
+        `;
+      }
+    }
+
+    loadCredentials();
+  </script>
+</body>
+</html>

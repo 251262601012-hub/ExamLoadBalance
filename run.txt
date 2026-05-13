@@ -1,0 +1,4 @@
+cd "C:\Users\ADMIN\Downloads\apache-jmeter-5.6.3\bin"
+jmeter.bat
+
+verify-  java -version

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exam Portal</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell">
+    <section class="hero">
+      <div class="hero-grid">
+        <div>
+          <span class="eyebrow">Exam Management Portal</span>
+          <h1>Track results, sign in fast, and keep the school workflow clear.</h1>
+          <p class="lead">
+            This refreshed portal gives students a direct route to results and gives teachers a cleaner upload dashboard
+            without exposing any credential hints in the normal user experience.
+          </p>
+          <div class="hero-actions" style="margin-top: 22px;">
+            <a class="btn btn-primary" href="student.html">Student Login</a>
+            <a class="btn btn-secondary" href="teacher.html">Teacher Login</a>
+            <a class="btn btn-secondary" href="demo.html">Demo Credentials</a>
+          </div>
+        </div>
+        <aside class="hero-visual">
+          <div class="hero-badges">
+            <span class="hero-badge">SQLite-backed credentials</span>
+            <span class="hero-badge">Student result cards</span>
+            <span class="hero-badge">Teacher CSV uploads</span>
+          </div>
+          <h2>One entry point for both roles</h2>
+          <p>
+            Students authenticate with RRN and date of birth. Teachers authenticate with their assigned credentials.
+          </p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="content-grid">
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Login Flow Map</h2>
+            <p class="panel-copy">The pages now follow a simple route map instead of passing raw result data between screens.</p>
+          </div>
+        </div>
+        <div class="credential-list">
+          <div class="credential-item">
+            <strong>Student flow</strong>
+            <p class="muted">`student.html` -> `/api/auth/student-login` -> save lightweight session -> `result.html` -> `/api/results/:rrn`</p>
+          </div>
+          <div class="credential-item">
+            <strong>Teacher flow</strong>
+            <p class="muted">`teacher.html` -> `/api/auth/teacher-login` -> save teacher session -> `dashboard.html` -> `/api/dashboard/summary` and `/api/upload`</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Security Improvement</h2>
+            <p class="panel-copy">Credential hints were removed from the public login flow. Demo accounts now live on a separate page for local testing only.</p>
+          </div>
+        </div>
+        <div class="credential-list">
+          <div class="credential-item">
+            <strong>Normal users</strong>
+            <p class="muted">See only the login forms and protected pages relevant to their role.</p>
+          </div>
+          <div class="credential-item">
+            <strong>Project demo/testing</strong>
+            <p class="muted">Use the separate `demo.html` page when you explicitly need the seeded database credentials.</p>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Login</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell">
+    <div class="topbar">
+      <div class="brand">
+        <h2>Student Access</h2>
+        <small>Use your registered RRN and date of birth from the database seed.</small>
+      </div>
+      <a class="btn btn-secondary" href="index.html">Back to Home</a>
+    </div>
+
+    <section class="content-grid">
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <span class="eyebrow">Student Login</span>
+            <h2 style="margin-top: 12px;">Open your marksheet securely</h2>
+            <p class="panel-copy">After login, the app stores a lightweight student session and fetches the result from the backend on the result page.</p>
+          </div>
+        </div>
+
+        <form id="studentForm">
+          <label class="label" for="rrn">Register Number</label>
+          <input class="field" id="rrn" name="rrn" placeholder="RRN001" required>
+
+          <label class="label" for="dob" style="margin-top: 16px;">Date of Birth</label>
+          <input class="field" id="dob" name="dob" type="date" required>
+
+          <div class="panel-actions" style="margin-top: 20px;">
+            <button class="btn btn-primary" type="submit">Login to Result</button>
+          </div>
+          <div id="studentStatus" class="status"></div>
+        </form>
+      </article>
+
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <span class="eyebrow">Student Access</span>
+            <h2 style="margin-top: 12px;">Result access notes</h2>
+            <p class="panel-copy">Use your assigned register number and date of birth to open the result page.</p>
+          </div>
+        </div>
+        <div class="credential-list">
+          <div class="credential-item">
+            <strong>Step 1</strong>
+            <p class="muted">Enter your register number exactly as assigned by the institution.</p>
+          </div>
+          <div class="credential-item">
+            <strong>Step 2</strong>
+            <p class="muted">Enter your date of birth in the form field and submit the login request.</p>
+          </div>
+          <div class="credential-item">
+            <strong>Step 3</strong>
+            <p class="muted">The result page loads marks from the backend only after a successful student login.</p>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    document.getElementById("studentForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      showStatus("studentStatus", "Checking student credentials...");
+
+      const rrn = document.getElementById("rrn").value.trim();
+      const dob = document.getElementById("dob").value;
+
+      try {
+        const data = await postJson("/api/auth/student-login", { rrn, dob });
+        saveSession({ role: "student", rrn: data.user.rrn, name: data.user.name });
+        showStatus("studentStatus", "Login successful. Opening result...", "success");
+        window.location.href = data.redirectTo;
+      } catch (error) {
+        showStatus("studentStatus", error.message, "error");
+      }
+    });
+  </script>
+</body>
+</html>

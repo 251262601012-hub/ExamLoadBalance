@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Result</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell">
+    <div class="topbar">
+      <div class="brand">
+        <h2>Student Result</h2>
+        <small id="resultSubtitle">Loading marksheet...</small>
+      </div>
+      <div class="panel-actions">
+        <a class="btn btn-secondary" href="student.html">Back to Login</a>
+        <button class="btn btn-primary" type="button" onclick="logout()">Logout</button>
+      </div>
+    </div>
+
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <span class="eyebrow">Marksheet</span>
+          <h2 style="margin-top: 12px;">Academic result summary</h2>
+          <p class="panel-copy">This page fetches the latest mark records for the logged-in student instead of reusing stale browser data.</p>
+        </div>
+      </div>
+      <div id="studentMeta" class="credential-list"></div>
+      <div id="resultWrap"></div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const session = requireRole("student", "student.html");
+    if (session) {
+      document.getElementById("resultSubtitle").textContent = `Logged in as ${session.name} (${session.rrn})`;
+      loadResult(session.rrn);
+    }
+
+    async function loadResult(rrn) {
+      const meta = document.getElementById("studentMeta");
+      const wrap = document.getElementById("resultWrap");
+
+      try {
+        const response = await fetch(`/api/results/${encodeURIComponent(rrn)}`);
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.message || "Unable to load result.");
+        }
+
+        meta.innerHTML = `
+          <div class="credential-item">
+            <strong>${data.user.name}</strong>
+            <p class="muted">RRN: ${data.user.rrn}</p>
+            <p class="muted">DOB: ${formatDate(data.user.dob)}</p>
+          </div>
+        `;
+
+        if (!data.marks.length) {
+          wrap.innerHTML = '<div class="empty-state">No marks are available for this student yet.</div>';
+          return;
+        }
+
+        wrap.innerHTML = `
+          <div class="table-card">
+            <table>
+              <thead>
+                <tr>
+                  <th>Subject</th>
+                  <th>Marks</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${data.marks.map((mark) => `
+                  <tr>
+                    <td>${mark.subject}</td>
+                    <td>${mark.marks}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+            <div class="summary-row">
+              <div class="summary-chip">Total: ${data.summary.total}</div>
+              <div class="summary-chip">Average: ${data.summary.average}</div>
+              <div class="summary-chip">Subjects: ${data.marks.length}</div>
+            </div>
+          </div>
+        `;
+      } catch (error) {
+        wrap.innerHTML = `<div class="empty-state">${error.message}</div>`;
+      }
+    }
+
+    function logout() {
+      clearSession();
+      window.location.href = "student.html";
+    }
+  </script>
+</body>
+</html>

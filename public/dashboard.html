@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Teacher Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell">
+    <div class="topbar">
+      <div class="brand">
+        <h2>Teacher Dashboard</h2>
+        <small id="welcomeLine">Loading teacher session...</small>
+      </div>
+      <button class="btn btn-secondary" type="button" onclick="logout()">Logout</button>
+    </div>
+
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <span class="eyebrow">Overview</span>
+          <h2 style="margin-top: 12px;">Current records in the database</h2>
+          <p class="panel-copy">These cards help confirm that login landed in the right place and the mark records are being tracked.</p>
+        </div>
+      </div>
+      <div class="stat-grid" id="metrics">
+        <article class="metric">
+          <div class="muted">Students</div>
+          <div class="metric-value">-</div>
+        </article>
+        <article class="metric">
+          <div class="muted">Teachers</div>
+          <div class="metric-value">-</div>
+        </article>
+        <article class="metric">
+          <div class="muted">Mark Records</div>
+          <div class="metric-value">-</div>
+        </article>
+      </div>
+    </section>
+
+    <section class="dashboard-grid">
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <span class="eyebrow">CSV Upload</span>
+            <h2 style="margin-top: 12px;">Add mark records</h2>
+            <p class="panel-copy">Upload a CSV with `rrn`, `subject`, and `marks` columns.</p>
+          </div>
+        </div>
+        <form id="uploadForm">
+          <label class="label" for="file">CSV File</label>
+          <input class="field" id="file" name="file" type="file" accept=".csv" required>
+          <div class="panel-actions" style="margin-top: 20px;">
+            <button class="btn btn-accent" type="submit">Upload CSV</button>
+          </div>
+          <div id="uploadStatus" class="status"></div>
+        </form>
+      </article>
+
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <span class="eyebrow">Flow</span>
+            <h2 style="margin-top: 12px;">Teacher path after login</h2>
+            <p class="panel-copy">This page is role-guarded, so it opens only when a teacher session exists in the browser.</p>
+          </div>
+        </div>
+        <div class="credential-list">
+          <div class="credential-item">
+            <strong>Step 1</strong>
+            <p class="muted">Login at `teacher.html` using teacher name + password from SQLite.</p>
+          </div>
+          <div class="credential-item">
+            <strong>Step 2</strong>
+            <p class="muted">Teacher session is stored locally and dashboard data is loaded from `/api/dashboard/summary`.</p>
+          </div>
+          <div class="credential-item">
+            <strong>Step 3</strong>
+            <p class="muted">CSV uploads are sent to `/api/upload` and inserted into the marks table.</p>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="table-card">
+      <div class="panel-header" style="margin-bottom: 0;">
+        <div>
+          <h2>Latest Mark Entries</h2>
+          <p class="panel-copy">Recent records help confirm uploads and seeded data.</p>
+        </div>
+      </div>
+      <div id="latestMarksWrap"></div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const session = requireRole("teacher", "teacher.html");
+    if (session) {
+      document.getElementById("welcomeLine").textContent = `Logged in as ${session.name}`;
+      loadDashboard();
+    }
+
+    async function loadDashboard() {
+      try {
+        const response = await fetch("/api/dashboard/summary");
+        const data = await response.json();
+
+        document.getElementById("metrics").innerHTML = `
+          <article class="metric">
+            <div class="muted">Students</div>
+            <div class="metric-value">${data.metrics.students}</div>
+          </article>
+          <article class="metric">
+            <div class="muted">Teachers</div>
+            <div class="metric-value">${data.metrics.teachers}</div>
+          </article>
+          <article class="metric">
+            <div class="muted">Mark Records</div>
+            <div class="metric-value">${data.metrics.records}</div>
+          </article>
+        `;
+
+        const latestWrap = document.getElementById("latestMarksWrap");
+        if (!data.latestMarks.length) {
+          latestWrap.innerHTML = '<div class="empty-state">No mark records available yet.</div>';
+          return;
+        }
+
+        latestWrap.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>RRN</th>
+                <th>Subject</th>
+                <th>Marks</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${data.latestMarks.map((entry) => `
+                <tr>
+                  <td>${entry.name}</td>
+                  <td>${entry.rrn}</td>
+                  <td>${entry.subject}</td>
+                  <td>${entry.marks}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        `;
+      } catch (error) {
+        document.getElementById("latestMarksWrap").innerHTML = '<div class="empty-state">Unable to load dashboard summary.</div>';
+      }
+    }
+
+    document.getElementById("uploadForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const fileInput = document.getElementById("file");
+      if (!fileInput.files.length) {
+        showStatus("uploadStatus", "Choose a CSV file before uploading.", "error");
+        return;
+      }
+
+      showStatus("uploadStatus", "Uploading CSV...");
+      const formData = new FormData();
+      formData.append("file", fileInput.files[0]);
+
+      try {
+        const response = await fetch("/api/upload", { method: "POST", body: formData });
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.message || "Upload failed.");
+        }
+
+        showStatus("uploadStatus", data.message, "success");
+        fileInput.value = "";
+        loadDashboard();
+      } catch (error) {
+        showStatus("uploadStatus", error.message, "error");
+      }
+    });
+
+    function logout() {
+      clearSession();
+      window.location.href = "teacher.html";
+    }
+  </script>
+</body>
+</html>
